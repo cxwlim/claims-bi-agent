@@ -1,0 +1,6 @@
+*.duckdb
+*.sql
+*.pdf
+.venv
+csv
+starter
