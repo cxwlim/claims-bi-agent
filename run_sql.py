@@ -1,6 +1,7 @@
 """Contract command 2:  python run_sql.py --sql "SELECT count(*) FROM claim"   (prints one JSON object)"""
+from dotenv import load_dotenv
+load_dotenv()
 import argparse
-
 from contract import to_json
 from sql_tool import execute_sql
 

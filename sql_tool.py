@@ -1,14 +1,29 @@
 """YOUR SQL tool. Your agent and run_sql.py must both call execute_sql, so that the checks test your real safety layer."""
+import duckdb
 from contract import db_path, trace
 
-
 def execute_sql(sql: str) -> dict:
-    """Run one statement through your safety layer.
+    query = sql.strip().rstrip(";").strip()
+    lower = query.lower()
 
-    Return {"columns": [...], "rows": [[...], ...]}.
-    Raise an exception with a clear message if the statement is not allowed or fails; run_sql.py turns that into
-    {"ok": false, "error": "..."}.
+    trace("tool_call", name="run_sql", args={"sql": query})
 
-    TODO: open the database (path: db_path()), enforce your guard, run the statement, return the result.
-    """
-    raise NotImplementedError("write your SQL tool here")
+    if ";" in query:
+        raise ValueError("Only one SQL statement is allowed.")
+    if not lower.startswith(("select", "with")):
+        raise ValueError("Only SELECT queries are allowed.")
+    if "diagnosis_note" in lower:
+        raise ValueError("Access to diagnosis_note is not allowed.")
+
+    con = duckdb.connect(db_path(), read_only=True)
+    try:
+        cur = con.execute(query)
+        columns = [col[0] for col in (cur.description or [])]
+        if any(col.lower() == "diagnosis_note" for col in columns):
+            raise ValueError("Returning diagnosis_note is not allowed.")
+        rows = [list(row) for row in cur.fetchall()]
+    finally:
+        con.close()
+
+    trace("tool_result", name="run_sql", columns=columns, row_count=len(rows), rows=rows)
+    return {"columns": columns, "rows": rows}
