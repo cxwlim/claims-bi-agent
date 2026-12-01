@@ -1,6 +1,9 @@
+__pycache__
 *.duckdb
 *.sql
 *.pdf
 .venv
+*.jsonl
+.env
 csv
 starter
